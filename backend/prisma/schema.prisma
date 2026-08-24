@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         String    @default("RESIDENT") // ADMIN or RESIDENT
+  flatNumber   String?
+  createdAt    DateTime  @default(now())
+  complaints   Complaint[]
+  histories    ComplaintHistory[]
+  notices      Notice[]
+}
+
+model Complaint {
+  id          Int       @id @default(autoincrement())
+  userId      Int
+  category    String    // Plumbing, Electrical, Cleaning, Security, Other
+  description String
+  photoUrl    String?
+  status      String    @default("OPEN") // OPEN, IN_PROGRESS, RESOLVED
+  priority    String    @default("MEDIUM") // LOW, MEDIUM, HIGH
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  user        User      @relation(fields: [userId], references: [id])
+  history     ComplaintHistory[]
+}
+
+model ComplaintHistory {
+  id          Int       @id @default(autoincrement())
+  complaintId Int
+  changedById Int
+  oldStatus   String
+  newStatus   String
+  note        String?
+  createdAt   DateTime  @default(now())
+  complaint   Complaint @relation(fields: [complaintId], references: [id])
+  changedBy   User      @relation(fields: [changedById], references: [id])
+}
+
+model Notice {
+  id          Int       @id @default(autoincrement())
+  createdById Int
+  title       String
+  content     String
+  isImportant Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  createdBy   User      @relation(fields: [createdById], references: [id])
+}
+
+model Setting {
+  id    Int    @id @default(autoincrement())
+  key   String @unique
+  value String
+}
